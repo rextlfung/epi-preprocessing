@@ -75,12 +75,15 @@ ksp = kdata.ksp_epi_zf(:, :, :, :, 1:Nframes);
 fprintf('Reconstructing %d frames...\n', Nframes);
 t_start = tic;
 parfor (frame = 1:Nframes, Nworkers)
+    t_frame = tic;
     data = ksp(:, :, :, :, frame);
     try
         img(:, :, :, frame) = recon_fn(data, smaps);
     catch ME
         warning('recon_frames: reconstruction failed on frame %d — skipping.\n  %s', frame, ME.message);
     end
+    fprintf('  Frame %d / %d done (%.1f s, %.1f s elapsed)\n', ...
+        frame, Nframes, toc(t_frame), toc(t_start));
 end
 runtime_s = toc(t_start);
 fprintf('Reconstruction done in %.1f s.\n', runtime_s);
