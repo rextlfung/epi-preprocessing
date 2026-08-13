@@ -150,7 +150,7 @@ Called from `preprocess.m` (Stage 1) and, as a fallback, from `recon_frames.m` (
    cfg.seqnames = {'caipi', 'pd'};
    ```
    Set `cfg.interactive = false` to suppress blocking visualization windows during batch runs.
-4. Inspect the sanity-check reconstruction. Adjust `cfg.delay` (k-space center offset) and `cfg.threshold_mask` if needed.
+4. Inspect the sanity-check reconstruction. Adjust `cfg.delay` (k-space center offset; run `calibrate_delay.m` to tune automatically) and `cfg.threshold_mask` if needed.
 5. Run Stage 2 (choose one):
    ```matlab
    run('run_bart.m')      % L1-wavelet + TV SENSE via BART pics
@@ -173,7 +173,7 @@ All tunable parameters live in `config.m`. Key fields:
 |---|---|---|
 | `cfg.seqnames` | `{'caipi', 'pd'}` | Cell array of sequence names to process; add entries for batch runs |
 | `cfg.cc_energy_thresh` | 0.9 | Fraction of coil-data variance to retain; auto-selects Nvcoils from GRE eigenvalue spectrum with a 2R lower bound |
-| `cfg.delay` | −1 | k-space center offset (samples); adjust if ghost artifacts appear |
+| `cfg.delay` | −1 | k-space center offset (samples); scalar or `containers.Map` keyed by seqname; adjust if ghost artifacts appear (see `calibrate_delay.m`) |
 | `cfg.SENSEmethod` | `'bart'` | `'bart'` (ESPIRiT) or `'pisco'` |
 | `cfg.threshold_mask` | 0.2 | ESPIRiT eigenvalue threshold for support mask |
 | `cfg.lamb_l1` | 0.005 | L1-wavelet regularization weight λ for BART `pics` (`-R W:7:0:λ`) |

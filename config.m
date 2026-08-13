@@ -16,8 +16,8 @@ cfg.addpaths = {
 };
 
 %% ── Data directory & file names ──────────────────────────────────────────────
-cfg.datdir   = '/StorageRAID/rexfung/20260317tap/';
-cfg.seqnames = {'caipi', 'pd'};  % Cell array of sequence names to process.
+cfg.datdir   = '/StorageRAID/rexfung/20260810ball/';
+cfg.seqnames = {'slab_0.9mm', 'wb_2.4mm'};  % Cell array of sequence names to process.
                               % Per-sequence paths are built by set_seq_paths.m.
 cfg.fn.gre   = fullfile(cfg.datdir, 'scanarchives/gre.h5');
 
@@ -30,8 +30,17 @@ cfg.cc_energy_thresh = 0.9;    % Retained portion of total coil-data variance.
                                % Higher → more virtual coils (more SNR, slower).
 
 %% ── EPI preprocessing ───────────────────────────────────────────────────────
-cfg.delay            = -1;    % Estimated k-space center offset (samples).
-                              % Negative values shift the echo earlier.
+% Estimated k-space center offset (samples); negative values shift the echo
+% earlier. Scanner/dwell-time dependent, so it can differ meaningfully between
+% sequences in the same batch — may be a scalar (applied to every sequence in
+% cfg.seqnames) or a containers.Map keyed by seqname. Tune with
+% calibrate_delay.m: it sweeps candidate delays, flags which ones cause
+% phase-wrap in the odd/even ghost correction (hmriutils.epi.getoephase
+% assumes no wrap), and picks the wrap-free value whose fitted linear phase
+% term is closest to zero.
+cfg.delay = containers.Map( ...
+    {'slab_0.9mm', 'wb_2.4mm'}, ...
+    {-1.08,        -0.30});
 cfg.showEPIphaseDiff = true;  % Plot odd/even phase difference during calibration.
 
 %% ── Sensitivity map estimation ───────────────────────────────────────────────

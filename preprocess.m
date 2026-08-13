@@ -183,9 +183,18 @@ end
 kxo = kxo / 100;
 kxe = kxe / 100;
 
-fprintf('Applying k-space center offset: %.2f samples\n', cfg.delay);
-kxo = interp1(1:Nfid, kxo, (1:Nfid) - 0.5 - cfg.delay, 'linear', 'extrap');
-kxe = interp1(1:Nfid, kxe, (1:Nfid) - 0.5 - cfg.delay, 'linear', 'extrap');
+% cfg.delay may be a scalar (applied to every sequence) or a containers.Map
+% keyed by cfg.seqname (delay is scanner/dwell-time dependent and can differ
+% meaningfully between sequences in the same batch — tune with calibrate_delay.m).
+if isa(cfg.delay, 'containers.Map')
+    delay = cfg.delay(cfg.seqname);
+else
+    delay = cfg.delay;
+end
+
+fprintf('Applying k-space center offset: %.2f samples\n', delay);
+kxo = interp1(1:Nfid, kxo, (1:Nfid) - 0.5 - delay, 'linear', 'extrap');
+kxe = interp1(1:Nfid, kxe, (1:Nfid) - 0.5 - delay, 'linear', 'extrap');
 
 % Reshape calibration data and estimate odd/even phase offsets
 % [a(1) = constant offset (rad), a(2) = linear term (rad/fov)]
