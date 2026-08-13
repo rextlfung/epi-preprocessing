@@ -61,7 +61,7 @@ Stage 1 is compute- and I/O-heavy (whitening, coil compression, NUFFT gridding).
 
 `Nvcoils` is selected automatically from the eigenvalue spectrum of the whitened GRE covariance: components are kept until cumulative variance ≥ `cfg.cc_energy_thresh`, subject to a minimum of `2R`. The compression matrix (`cc_matrix`) is computed once from GRE and applied consistently to calibration and EPI data via BART `ccapply`.
 
-Sensitivity maps are cached in `recon/smaps_<method>.mat`. `preprocess.m` saves the fully post-processed `smaps` variable (alongside `smaps_raw` and `emaps`). `recon_frames.m` loads `smaps` directly when it is present, skipping `process_smaps`; it falls back to reprocessing `smaps_raw`/`emaps` for legacy cache files that predate this convention. Smaps are recomputed from scratch only when the file is missing or `Nvcoils` has changed.
+Sensitivity maps are cached per-sequence in `recon/smaps_<seqname>_<method>.mat` (scoped by sequence name so sequences with different acquisition grids never share a cache entry). `preprocess.m` saves the fully post-processed `smaps` variable (alongside `smaps_raw` and `emaps`). `recon_frames.m` loads `smaps` directly when it is present, skipping `process_smaps`; it falls back to reprocessing `smaps_raw`/`emaps` for legacy cache files that predate this convention. Smaps are recomputed from scratch only when the file is missing or `Nvcoils` has changed.
 
 ### Parallelism
 

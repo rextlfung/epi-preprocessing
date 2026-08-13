@@ -15,7 +15,7 @@ run(cfg.fn.params);   % Loads Nx, Ny, Nz, fov, fov_gre, Nx_gre, ... into workspa
 datdir   = strcat(cfg.datdir, 'recon/');
 fn_epi   = fullfile(datdir, sprintf('%s_epi_zf.mat', cfg.seqname));
 fn_gre   = fullfile(datdir, 'gre.mat');
-fn_smaps = fullfile(datdir, sprintf('smaps_%s.mat', cfg.SENSEmethod));
+fn_smaps = fullfile(datdir, sprintf('smaps_%s_%s.mat', cfg.seqname, cfg.SENSEmethod));
 
 %% Load zero-filled k-space
 fprintf('Loading EPI k-space from %s...\n', fn_epi);

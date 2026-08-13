@@ -110,7 +110,7 @@ save(strrep(cfg.fn.gre, '.h5', '.mat'), 'ksp_gre', '-v7.3');
 %% STEP 3 — Sensitivity maps
 % Done here so ksp_gre is freed BEFORE the large EPI data is loaded.
 % Peak memory: ksp_noise + ksp_gre + smaps_raw  (no EPI yet).
-fn_smaps = fullfile(cfg.datdir, sprintf('recon/smaps_%s.mat', cfg.SENSEmethod));
+fn_smaps = fullfile(cfg.datdir, sprintf('recon/smaps_%s_%s.mat', cfg.seqname, cfg.SENSEmethod));
 
 if cfg.doSENSE
     fn_smaps_valid = false;
