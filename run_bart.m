@@ -1,16 +1,21 @@
-%{
-run_bart.m — Batch L1-SENSE reconstruction via BART pics.
+function run_bart(cfg)
+% run_bart.m — Batch L1-SENSE reconstruction via BART pics.
+%
+% Reads the zero-filled k-space produced by run_preprocessing.m and reconstructs
+% every temporal frame via BART pics. Output is saved as a .mat file containing
+% the complex image and all reconstruction parameters, for each sequence in
+% cfg.seqnames.
+%
+% Dependencies: BART (https://mrirecon.github.io/bart/), recon_frames.m
+%
+% Usage: run_bart           % uses config()
+%        run_bart(cfg)      % uses a config struct
 
-Reads the zero-filled k-space produced by run_preprocessing.m and reconstructs
-every temporal frame via BART pics. Output is saved as a .mat file containing
-the complex image and all reconstruction parameters, for each sequence in
-cfg.seqnames.
-
-Dependencies: BART (https://mrirecon.github.io/bart/), recon_frames.m
-%}
 
 %% ── Configuration ────────────────────────────────────────────────────────────
-run('./config.m');
+setup();
+if nargin < 1, cfg = config(); end
+for p = cfg.addpaths(:).', addpath(p{1}); end
 
 fprintf('Batch: %d sequence(s) in %s\n', numel(cfg.seqnames), cfg.datdir);
 
@@ -21,8 +26,8 @@ for i = 1:numel(cfg.seqnames)
     bart_cmd = sprintf('pics -R W:7:0:%g -R T:7:0:%g -i %d -S', cfg_seq.lamb_l1, cfg_seq.lamb_tv, cfg_seq.num_iter);
     fprintf('BART command: %s\n', bart_cmd);
 
-    datdir   = strcat(cfg_seq.datdir, 'recon/basic/');
-    mkdir(datdir);
+    datdir   = fullfile(cfg_seq.datdir, 'recon', 'basic');
+    if ~isfolder(datdir), mkdir(datdir); end
     fn_recon = fullfile(datdir, sprintf('%s_recon_bart_l1_r%.4f_tv_r%.4f.mat', cfg_seq.seqname, cfg_seq.lamb_l1, cfg_seq.lamb_tv));
 
     try

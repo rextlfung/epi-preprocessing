@@ -1,20 +1,25 @@
-%{
-run_cg_sense.m — Batch CG-SENSE reconstruction of all temporal frames.
+function run_cg_sense(cfg)
+% run_cg_sense.m — Batch CG-SENSE reconstruction of all temporal frames.
+%
+% Reads the zero-filled k-space produced by run_preprocessing.m and reconstructs
+% every temporal frame via the built-in cg_sense(). Output is saved as a .mat
+% file containing the complex image and all reconstruction parameters, for each
+% sequence in cfg.seqnames. No external toolboxes beyond standard MATLAB are
+% required.
+%
+% Set cfg.interactive = false (the default) when running in batch — graphics
+% cannot be displayed from workers.
+%
+% Dependencies: cg_sense.m, recon_frames.m
+%
+% Usage: run_cg_sense           % uses config()
+%        run_cg_sense(cfg)      % uses a config struct
 
-Reads the zero-filled k-space produced by run_preprocessing.m and reconstructs
-every temporal frame via the built-in cg_sense(). Output is saved as a .mat
-file containing the complex image and all reconstruction parameters, for each
-sequence in cfg.seqnames. No external toolboxes beyond standard MATLAB are
-required.
-
-Set cfg.interactive = false (the default) when running in batch — graphics
-cannot be displayed from workers.
-
-Dependencies: cg_sense.m, recon_frames.m
-%}
 
 %% ── Configuration ────────────────────────────────────────────────────────────
-run('./config.m');
+setup();
+if nargin < 1, cfg = config(); end
+for p = cfg.addpaths(:).', addpath(p{1}); end
 
 fprintf('Batch: %d sequence(s) in %s\n', numel(cfg.seqnames), cfg.datdir);
 
@@ -23,8 +28,8 @@ for i = 1:numel(cfg.seqnames)
     cfg_seq  = set_seq_paths(cfg, cfg.seqnames{i});
 
     num_iter = cfg_seq.num_iter;  % captured by the anonymous function below
-    datdir   = strcat(cfg_seq.datdir, 'recon/basic/');
-    mkdir(datdir);
+    datdir   = fullfile(cfg_seq.datdir, 'recon', 'basic');
+    if ~isfolder(datdir), mkdir(datdir); end
     fn_recon = fullfile(datdir, sprintf('%s_recon_cgs_i%d.mat', cfg_seq.seqname, cfg_seq.num_iter));
 
     try

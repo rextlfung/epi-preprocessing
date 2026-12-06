@@ -8,24 +8,25 @@ All commands are run inside MATLAB (no shell build/test system).
 
 **Stage 1 — preprocessing (raw k-space → zero-filled volume):**
 ```matlab
-run('run_preprocessing.m')
+setup                    % once per session: paths + dependency check (setup(true) clones TOPPE/hmriutils)
+run_preprocessing        % or run_preprocessing(cfg)
 ```
 
 **Stage 2 — reconstruction (choose one):**
 ```matlab
-run('run_bart.m')        % L1-wavelet + TV SENSE via BART pics
-run('run_cg_sense.m')   % Custom CG-SENSE (no BART dependency)
-run('run_rss.m')         % Root-sum-of-squares (no smaps, no BART)
+run_bart        % L1-wavelet + TV SENSE via BART pics
+run_cg_sense    % Custom CG-SENSE (no BART dependency)
+run_rss         % Root-sum-of-squares (no smaps, no BART)
 ```
 
 **Single sequence, ad-hoc:**
 ```matlab
-run('./config.m');
-cfg_seq = set_seq_paths(cfg, 'caipi_ts');
+cfg = config();
+cfg_seq = set_seq_paths(cfg, 'caipi');
 preprocess(cfg_seq);
 ```
 
-**Batch run without blocking windows** — set `cfg.interactive = false` in `config.m` before running.
+**Batch run without blocking windows** — set `cfg.interactive = false` in `config.m` (or `config_local.m`) before running.
 
 ## Architecture
 
@@ -47,7 +48,7 @@ Stage 1 is compute- and I/O-heavy (whitening, coil compression, NUFFT gridding).
 
 ### cfg struct
 
-`config.m` defines a single `cfg` struct that carries all parameters. It is never run as a function — it is executed with `run('./config.m')` to populate `cfg` in the caller's workspace. `set_seq_paths(cfg, seqname)` adds per-sequence fields (`cfg.seqname`, `cfg.seqdir`, `cfg.fn.*`) and returns the augmented struct.
+`config.m` is a function `cfg = config()` returning a single struct that carries all parameters; it ends by running the git-ignored `config_local.m` (if present) so machine-specific values (`datdir`, `seqnames`, `delay`, `addpaths`) stay out of version control. Do not call it as a script or `run('config.m')`. The `run_*` drivers are functions taking an optional `cfg` (default `config()`) and call `setup()` first. `set_seq_paths(cfg, seqname)` adds per-sequence fields (`cfg.seqname`, `cfg.seqdir`, `cfg.fn.*`) and returns the augmented struct. Build paths with `fullfile`, never string concatenation, so `cfg.datdir` works with or without a trailing separator.
 
 `params.m` is **not in this repo** — it lives under `<datdir>/seqs/<seqname>/params.m` and is loaded at runtime via `run(cfg.fn.params)`. It dumps MRI system and sequence scalars (e.g., `Nx`, `Ny`, `Nz`, `ETL`, `R`, `fov`, `volumeTR`) directly into the caller's workspace, not into `cfg`.
 
@@ -79,11 +80,11 @@ Both Stage 2 scripts use `parfor (frame = 1:Nframes, Nworkers)`. `Nworkers` is s
 |---|---|
 | [BART](https://mrirecon.github.io/bart/) | ESPIRiT smaps, coil compression, `run_bart.m` |
 | [Orchestra](https://github.com/rextlfung/orchestra) *(private)* | Reading GE ScanArchive `.h5` files |
-| [hmriutils](https://github.com/rextlfung/hmriutils) | EPI NUFFT gridding, odd/even phase correction |
+| [hmriutils](https://github.com/HarmonizedMRI/utils) (`+hmriutils` package) | EPI NUFFT gridding, odd/even phase correction |
 | [TOPPE](https://github.com/toppeMRI/toppe) | GE sequence params (`ift3`) |
 | [Pulseq](https://github.com/pulseq/pulseq) | Siemens sequence params |
 
-Paths for Orchestra and hmriutils are set in `cfg.addpaths` inside `config.m`.
+`setup.m` finds TOPPE and hmriutils (`setup(true)` clones them into `deps/`). BART, Orchestra and PISCO are only reported; add Orchestra's folder via `cfg.addpaths` in `config_local.m`. `util/` holds `makeSmaps.m`, `orc_read.m` and `interactive4D.m` (formerly in the private `myFuncs` repo).
 
 ## Expected data layout
 

@@ -1,18 +1,23 @@
 # epi-preprocessing
 
-MATLAB pipeline for preprocessing and reconstructing randomly undersampled 3D-EPI data acquired on GE and Siemens 3T scanners. Successor to [fmri-prep](https://github.com/rextlfung/fmri-prep). Sequence design lives in [rand3depi](https://github.com/rextlfung/rand3depi).
+MATLAB pipeline for preprocessing and reconstructing randomly undersampled 3D-EPI data acquired on GE and Siemens 3T scanners. Successor to [fmri-prep](https://github.com/rextlfung/fmri-prep). Sequence design lives in [ArbEPI](https://github.com/rextlfung/ArbEPI) (formerly `rand3depi`/`rand2epi`).
 
 ---
 
 ## Dependencies
 
-| Library | Purpose |
-|---|---|
-| [Pulseq](https://github.com/pulseq/pulseq) | Siemens sequence definition (`mr.opts`) |
-| [TOPPE](https://github.com/toppeMRI/toppe) | GE sequence definition & `ift3` |
-| [BART](https://mrirecon.github.io/bart/) | ESPIRiT sensitivity maps, coil compression, L1-SENSE reconstruction |
-| [Orchestra](https://github.com/rextlfung/orchestra) *(private)* | Reading GE ScanArchive `.h5` files |
-| [hmriutils](https://github.com/rextlfung/hmriutils) | EPI ramp-sample gridding, odd/even ghost correction |
+| Library | Purpose | Installed by `setup(true)` |
+|---|---|---|
+| [TOPPE](https://github.com/toppeMRI/toppe) | GE sequence definition & `ift3` | yes (cloned into `deps/`) |
+| [hmriutils](https://github.com/HarmonizedMRI/utils) (`+hmriutils` package) | EPI ramp-sample gridding, odd/even ghost correction | yes (cloned into `deps/`) |
+| [BART](https://mrirecon.github.io/bart/) | ESPIRiT sensitivity maps, coil compression, L1-SENSE reconstruction | no — needs a compiled binary; set `TOOLBOX_PATH` and add `bart/matlab` to the path |
+| GE Orchestra *(private SDK from GE)* | Reading GE ScanArchive `.h5` files (`cfg.useOrchestra = true`) | no — add its folder to `cfg.addpaths` |
+| [Pulseq](https://github.com/pulseq/pulseq) | Needed by the per-sequence `params.m` (`mr.opts`) | no |
+| [PISCO](https://github.com/ralobos/PISCO) | Only for `cfg.SENSEmethod = 'pisco'` | no |
+
+The small helper functions `makeSmaps`, `orc_read` and `interactive4D` (previously in a separate private `myFuncs` repository) are included in `util/`. `hmriutils` is the `+hmriutils` package of HarmonizedMRI/utils; there is no separate `rextlfung/hmriutils` repository.
+
+**Tested versions:** MATLAB R2026a; TOPPE `v1.9.1-4-gf3ae4f3`; hmriutils (HarmonizedMRI/utils) commit `21aba44`; BART `v1.0.00-1-g731bfd3e`; PISCO commit `986a00b`; GE Orchestra SDK 3.0.3.
 
 ---
 
@@ -20,7 +25,9 @@ MATLAB pipeline for preprocessing and reconstructing randomly undersampled 3D-EP
 
 ```
 epi-preprocessing/
-├── config.m              # All user-editable paths and tunable parameters (edit this first)
+├── setup.m               # Add paths, check (or with setup(true), clone) dependencies
+├── config.m              # cfg = config(): all tunable parameters (machine-specific values go in config_local.m)
+├── util/                 # makeSmaps.m, orc_read.m, interactive4D.m
 ├── run_preprocessing.m   # Batch driver — calls preprocess() for each sequence in cfg.seqnames
 ├── preprocess.m          # Stage 1 — raw data → zero-filled k-space volume (one sequence)
 ├── run_bart.m            # Stage 2 driver — L1-wavelet + TV reconstruction via BART pics
@@ -139,25 +146,28 @@ Called from `preprocess.m` (Stage 1) and, as a fallback, from `recon_frames.m` (
 
 ## Quick start
 
-1. Clone the repo and add dependencies to your MATLAB path.
-2. Edit `config.m` — set `cfg.datdir` and `cfg.seqnames` (one or more sequence names). All per-sequence paths are resolved automatically by `set_seq_paths.m`.
+1. Clone the repo, `cd` into it in MATLAB, and run `setup` (checks dependencies; `setup(true)` clones TOPPE and hmriutils into `deps/`). BART and Orchestra must be installed separately (see Dependencies).
+2. Point the pipeline at your data. Either edit `cfg.datdir` / `cfg.seqnames` in `config.m`, or create a git-ignored `config_local.m` next to it containing e.g.
+   ```matlab
+   cfg.datdir   = '/path/to/data';        % trailing slash not required
+   cfg.seqnames = {'caipi', 'pd'};
+   cfg.addpaths = {'/path/to/orchestra'};
+   ```
+   The data folder must follow the layout in `CLAUDE.md` (`scanarchives/`, `seqs/<seqname>/`, `recon/`), which is the layout of the Zenodo deposit. All per-sequence paths are resolved by `set_seq_paths.m`. `cfg.delay` needs an entry per sequence (or a scalar).
 3. Run Stage 1:
    ```matlab
-   run('run_preprocessing.m')
+   run_preprocessing              % uses config()
+   run_preprocessing(cfg)         % or pass your own struct, e.g. cfg = config(); cfg.seqnames = {'caipi'};
    ```
-   For a single sequence set `cfg.seqnames = {'caipi'}`. For batch, add more entries:
-   ```matlab
-   cfg.seqnames = {'caipi', 'pd'};
-   ```
-   Set `cfg.interactive = false` to suppress blocking visualization windows during batch runs.
+   For batch, list more sequences in `cfg.seqnames`. Set `cfg.interactive = false` to suppress blocking visualization windows.
 4. Inspect the sanity-check reconstruction. Adjust `cfg.delay` (k-space center offset; run `calibrate_delay.m` to tune automatically) and `cfg.threshold_mask` if needed.
-5. Run Stage 2 (choose one):
+5. Run Stage 2 (choose one; each takes an optional `cfg`):
    ```matlab
-   run('run_bart.m')      % L1-wavelet + TV SENSE via BART pics
-   run('run_cg_sense.m')  % Unregularized CG-SENSE, no BART needed
-   run('run_rss.m')       % Root-sum-of-squares, no smaps, no BART needed
+   run_bart       % L1-wavelet + TV SENSE via BART pics
+   run_cg_sense   % Unregularized CG-SENSE, no BART needed
+   run_rss        % Root-sum-of-squares, no smaps, no BART needed
    ```
-   Each script processes all sequences in `cfg.seqnames`.
+   Each function processes all sequences in `cfg.seqnames`.
 6. The final reconstruction is saved as a `.mat` file (v7.3) with the complex image and all reconstruction parameters:
    - BART: `<datdir>/recon/basic/<seqname>_recon_bart_l1_r<λ_l1>_tv_r<λ_tv>.mat`
    - CG-SENSE: `<datdir>/recon/basic/<seqname>_recon_cgs_i<N>.mat`
@@ -167,7 +177,7 @@ Called from `preprocess.m` (Stage 1) and, as a fallback, from `recon_frames.m` (
 
 ## Configuration reference
 
-All tunable parameters live in `config.m`. Key fields:
+All tunable parameters live in `config.m` (a function returning `cfg`); `config_local.m` overrides them per machine. Key fields:
 
 | Field | Default | Description |
 |---|---|---|
@@ -190,6 +200,6 @@ All tunable parameters live in `config.m`. Key fields:
 
 ## Related repositories
 
-- Sequence design: [rextlfung/rand3depi](https://github.com/rextlfung/rand3depi)
+- Sequence design: [rextlfung/ArbEPI](https://github.com/rextlfung/ArbEPI) (MATLAB; development continues in ArbEPI-python)
 - Previous pipeline: [rextlfung/fmri-prep](https://github.com/rextlfung/fmri-prep)
 <!-- TODO: add paper/preprint link once available -->

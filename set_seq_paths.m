@@ -11,18 +11,18 @@ function cfg = set_seq_paths(cfg, seqname)
 %   Inputs
 %   ------
 %   cfg      Session-level config struct (from config.m)
-%   seqname  Single sequence name string, e.g. 'caipi_ts'
+%   seqname  Single sequence name string, e.g. 'caipi'
 %
 %   Output
 %   ------
 %   cfg      Same struct with cfg.seqname and per-sequence cfg.fn.* populated
 
 cfg.seqname     = seqname;
-cfg.seqdir      = fullfile(cfg.datdir, sprintf('seqs/%s/', seqname));
-cfg.fn.params   = fullfile(cfg.datdir, sprintf('seqs/%s/params.m',           seqname));
-cfg.fn.cal      = fullfile(cfg.datdir, sprintf('scanarchives/%s_cal.h5',     seqname));
-cfg.fn.noise    = fullfile(cfg.datdir, sprintf('scanarchives/%s_noise.h5',   seqname));
-cfg.fn.epi      = fullfile(cfg.datdir, sprintf('scanarchives/%s_epi.h5',     seqname));
-cfg.fn.kxoe     = fullfile(cfg.datdir, sprintf('seqs/%s/kxoe%d.mat',         seqname, 90));
-cfg.fn.samp_log = fullfile(cfg.datdir, sprintf('seqs/%s/samp_locs.mat',      seqname));
-cfg.fn.recon    = fullfile(cfg.datdir, sprintf('recon/%s_epi_zf.mat',        seqname));
+cfg.seqdir      = fullfile(cfg.datdir, 'seqs', seqname);
+cfg.fn.params   = fullfile(cfg.seqdir, 'params.m');
+cfg.fn.cal      = fullfile(cfg.datdir, 'scanarchives', [seqname '_cal.h5']);
+cfg.fn.noise    = fullfile(cfg.datdir, 'scanarchives', [seqname '_noise.h5']);
+cfg.fn.epi      = fullfile(cfg.datdir, 'scanarchives', [seqname '_epi.h5']);
+cfg.fn.kxoe     = fullfile(cfg.seqdir, 'kxoe90.mat');
+cfg.fn.samp_log = fullfile(cfg.seqdir, 'samp_locs.mat');
+cfg.fn.recon    = fullfile(cfg.datdir, 'recon', [seqname '_epi_zf.mat']);

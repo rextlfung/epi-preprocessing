@@ -12,7 +12,7 @@ function [img, seq_params, runtime_s] = recon_frames(cfg, recon_fn)
 
 run(cfg.fn.params);   % Loads Nx, Ny, Nz, fov, fov_gre, Nx_gre, ... into workspace
 
-datdir   = strcat(cfg.datdir, 'recon/');
+datdir   = fullfile(cfg.datdir, 'recon');
 fn_epi   = fullfile(datdir, sprintf('%s_epi_zf.mat', cfg.seqname));
 fn_gre   = fullfile(datdir, 'gre.mat');
 fn_smaps = fullfile(datdir, sprintf('smaps_%s_%s.mat', cfg.seqname, cfg.SENSEmethod));
