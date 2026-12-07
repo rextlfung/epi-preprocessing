@@ -1,25 +1,32 @@
-%% config.m — Centralized configuration for the 3D EPI recon pipeline.
+function cfg = config()
+%% config  Centralized configuration for the 3D EPI recon pipeline. Returns the cfg struct.
 %
-% Edit this file to update paths and tunable parameters without touching
-% the pipeline scripts themselves.  Loaded via run('./config.m') at the
-% top of run_preprocessing.m and cg_sense.m.  Per-sequence paths (cfg.fn.*, cfg.seqdir)
-% are not set here — they are populated per-iteration by set_seq_paths.m.
+%   cfg = config();
+%
+% Edit this file to update tunable parameters, and put machine-specific settings
+% (data directory, sequence names, per-sequence delays, extra toolbox paths) in
+% config_local.m next to this file: it is run at the end, can override any field
+% below, and is git-ignored. Per-sequence paths (cfg.fn.*, cfg.seqdir) are not set
+% here; they are populated per sequence by set_seq_paths.m.
 %
 % All settings are stored as fields of the struct `cfg` to avoid polluting
 % the base workspace with ambiguous variable names.
 
+root = fileparts(mfilename('fullpath'));
+
 %% ── Toolbox paths ────────────────────────────────────────────────────────────
-cfg.addpaths = {
-    '/home/rexfung/github/orchestra'   % Reading ScanArchives (GE private)
-    '/home/rexfung/github/hmriutils'   % EPI odd/even ghost correction
-    '/home/rexfung/github/toppe'       % TOPPE utilities (ift3, etc.)
-};
+% Dependencies are found (or cloned into ./deps) by setup.m. Add any extra
+% folders here or, better, in config_local.m. Orchestra (GE, private) is not
+% cloned by setup: add its folder here when cfg.useOrchestra is true.
+cfg.addpaths = {};
 
 %% ── Data directory & file names ──────────────────────────────────────────────
-cfg.datdir   = '/StorageRAID/rexfung/20260810ball/';
-cfg.seqnames = {'slab_0.9mm', 'wb_2.4mm'};  % Cell array of sequence names to process.
-                              % Per-sequence paths are built by set_seq_paths.m.
-cfg.fn.gre   = fullfile(cfg.datdir, 'scanarchives/gre.h5');
+% Expected layout (matches the Zenodo deposit):
+%   <datdir>/scanarchives/gre.h5, <seqname>_{noise,cal,epi}.h5
+%   <datdir>/seqs/<seqname>/params.m, kxoe<Nx>.mat, samp_locs.mat
+cfg.datdir   = fullfile(root, 'data');
+cfg.seqnames = {'caipi', 'pd'};   % Cell array of sequence names to process.
+                                  % Per-sequence paths are built by set_seq_paths.m.
 
 %% ── Coil parameters ─────────────────────────────────────────────────────────
 % Nvcoils is auto-selected in preprocess.m from the whitened GRE eigenvalue spectrum.
@@ -38,9 +45,11 @@ cfg.cc_energy_thresh = 0.9;    % Retained portion of total coil-data variance.
 % phase-wrap in the odd/even ghost correction (hmriutils.epi.getoephase
 % assumes no wrap), and picks the wrap-free value whose fitted linear phase
 % term is closest to zero.
+% The values below were last used for the caipi/pd runs (session 20260317); they
+% are scanner/acquisition dependent, so re-run calibrate_delay.m on new data.
 cfg.delay = containers.Map( ...
-    {'slab_0.9mm', 'wb_2.4mm'}, ...
-    {-1.08,        -0.30});
+    {'caipi', 'pd'}, ...
+    {-1,      -1});
 cfg.showEPIphaseDiff = true;  % Plot odd/even phase difference during calibration.
 
 %% ── Sensitivity map estimation ───────────────────────────────────────────────
@@ -68,3 +77,16 @@ cfg.useParfor    = false;  % Use parfor for parallel frame reconstruction.
                            % Set false to run serially (easier debugging).
 cfg.interactive  = false;  % Set false to suppress blocking interactive4D calls
                            % and the eigenvalue figure (useful for batch runs).
+
+%% ── Machine-specific overrides ───────────────────────────────────────────────
+% config_local.m (git-ignored) is a script that edits cfg, e.g.
+%   cfg.datdir   = '/path/to/data';
+%   cfg.seqnames = {'caipi'};
+localfile = fullfile(root, 'config_local.m');
+if isfile(localfile)
+    run(localfile);
+end
+
+%% ── Derived paths (after overrides) ──────────────────────────────────────────
+cfg.fn.gre = fullfile(cfg.datdir, 'scanarchives', 'gre.h5');
+end

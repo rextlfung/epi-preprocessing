@@ -1,18 +1,22 @@
-%{
-run_rss.m — Batch root-sum-of-squares (RSS) coil combination reconstruction.
+function run_rss(cfg)
+% run_rss.m — Batch root-sum-of-squares (RSS) coil combination reconstruction.
+%
+% Reads the zero-filled k-space produced by run_preprocessing.m and reconstructs
+% every temporal frame by applying a 3-D IFFT followed by RSS coil combination.
+% No sensitivity maps are used. Output is saved as a .mat file containing the
+% image and sequence parameters, for each sequence in cfg.seqnames. No external
+% toolboxes beyond standard MATLAB and TOPPE are required.
+%
+% Dependencies: recon_frames.m, toppe.utils.ift3
+%
+% Usage: run_rss           % uses config()
+%        run_rss(cfg)      % uses a config struct
 
-Reads the zero-filled k-space produced by run_preprocessing.m and reconstructs
-every temporal frame by applying a 3-D IFFT followed by RSS coil combination.
-No sensitivity maps are used. Output is saved as a .mat file containing the
-image and sequence parameters, for each sequence in cfg.seqnames. No external
-toolboxes beyond standard MATLAB and TOPPE are required.
-
-Dependencies: recon_frames.m, toppe.utils.ift3
-%}
 
 %% ── Configuration ────────────────────────────────────────────────────────────
-run('./config.m');
-for p = cfg.addpaths; addpath(p{1}); end
+setup();
+if nargin < 1, cfg = config(); end
+for p = cfg.addpaths(:).', addpath(p{1}); end
 
 fprintf('Batch: %d sequence(s) in %s\n', numel(cfg.seqnames), cfg.datdir);
 
@@ -20,8 +24,8 @@ for i = 1:numel(cfg.seqnames)
     fprintf('\n[%d/%d] %s\n', i, numel(cfg.seqnames), cfg.seqnames{i});
     cfg_seq = set_seq_paths(cfg, cfg.seqnames{i});
 
-    datdir   = strcat(cfg_seq.datdir, 'recon/basic/');
-    mkdir(datdir);
+    datdir   = fullfile(cfg_seq.datdir, 'recon', 'basic');
+    if ~isfolder(datdir), mkdir(datdir); end
     fn_recon = fullfile(datdir, sprintf('%s_recon_rss.mat', cfg_seq.seqname));
 
     try

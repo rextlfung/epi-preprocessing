@@ -18,9 +18,9 @@ Memory strategy: ksp_gre and ksp_epi_raw are never in memory simultaneously.
 Each large intermediate is cleared the moment it is no longer needed.
 
 Called from run_preprocessing.m (batch) or directly:
-    preprocess(set_seq_paths(cfg, 'caipi_ts'))
+    preprocess(set_seq_paths(cfg, 'caipi'))
 
-Sequence design repository: https://github.com/rextlfung/rand3depi
+Sequence design repository: https://github.com/rextlfung/ArbEPI
 %}
 
 %% ── Dependencies ─────────────────────────────────────────────────────────────
@@ -187,6 +187,10 @@ kxe = kxe / 100;
 % keyed by cfg.seqname (delay is scanner/dwell-time dependent and can differ
 % meaningfully between sequences in the same batch — tune with calibrate_delay.m).
 if isa(cfg.delay, 'containers.Map')
+    if ~isKey(cfg.delay, cfg.seqname)
+        error('preprocess:noDelay', ['cfg.delay has no entry for sequence ''%s''. Add one in ' ...
+            'config.m/config_local.m (run calibrate_delay.m to estimate it), or set cfg.delay to a scalar.'], cfg.seqname);
+    end
     delay = cfg.delay(cfg.seqname);
 else
     delay = cfg.delay;

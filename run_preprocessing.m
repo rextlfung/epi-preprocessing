@@ -1,14 +1,18 @@
-%{
-run_preprocessing.m — Batch driver for the 3D EPI preprocessing pipeline.
+function run_preprocessing(cfg)
+% run_preprocessing.m — Batch driver for the 3D EPI preprocessing pipeline.
+%
+% Loads session-level configuration from config.m, then calls preprocess()
+% for each sequence in cfg.seqnames.  To process a single sequence, set
+% cfg.seqnames = {'caipi'} (one entry).
+%
+% Edit config.m to change sequences or parameters.
+%
+% Usage: run_preprocessing           % uses config()
+%        run_preprocessing(cfg)      % uses a config struct
 
-Loads session-level configuration from config.m, then calls preprocess()
-for each sequence in cfg.seqnames.  To process a single sequence, set
-cfg.seqnames = {'caipi_ts'} (one entry).
 
-Edit config.m to change sequences or parameters.
-%}
-
-run('./config.m');   % Loads session-level cfg (seqnames, datdir, gre, params...)
+setup();
+if nargin < 1, cfg = config(); end   % session-level cfg (seqnames, datdir, ...)
 
 fprintf('Batch: %d sequence(s) in %s\n', numel(cfg.seqnames), cfg.datdir);
 

@@ -52,3 +52,8 @@ resources/project/preferences.mat
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Machine-specific config and cloned dependencies
+config_local.m
+deps/
+data/
